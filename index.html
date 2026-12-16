@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastermind Secret Santa</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#15141a;--g:#46d416;--gd:#2a7e0c;--r:#d32222;--gold:#ffd60a;--night:#0c2a1e;--night2:#123a2a;--mute:#67676f}
+html,body{min-height:100%}
+body{font-family:'Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;color:var(--ink);background:radial-gradient(1200px 700px at 50% -10%,#1b5038 0%,var(--night) 60%) fixed var(--night);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-20px;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(40px,110vh,0)}}
+.lights{position:fixed;left:0;right:0;top:0;height:46px;z-index:1;pointer-events:none;display:flex;justify-content:space-around;align-items:flex-start}
+.lights:before{content:"";position:absolute;left:-2%;right:-2%;top:-26px;height:40px;border-bottom:3px solid #06150f;border-radius:50%}
+.lights b{width:14px;height:20px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;margin-top:14px;animation:tw 2.4s ease-in-out infinite}
+.lights b:nth-child(4n+1){background:var(--r);animation-delay:0s}.lights b:nth-child(4n+2){background:var(--gold);animation-delay:.6s}.lights b:nth-child(4n+3){background:var(--g);animation-delay:1.2s}.lights b:nth-child(4n){background:#fff;animation-delay:1.8s}
+@keyframes tw{0%,100%{opacity:.35;filter:none}50%{opacity:1;filter:drop-shadow(0 0 8px currentColor)}}
+main{position:relative;z-index:2;max-width:720px;margin:0 auto;padding:84px 18px 60px}
+main.wide{max-width:1500px}
+.kick{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--g);text-align:center}
+h1{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(40px,8vw,68px);line-height:.98;letter-spacing:-.03em;color:#fff;text-align:center;margin:10px 0 26px}
+h1 em{font-style:normal;color:var(--gold)}
+.card{background:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 18px 50px rgba(0,0,0,.35);margin-bottom:18px}
+.card h2{font-family:'Archivo',sans-serif;font-weight:800;font-size:28px;letter-spacing:-.015em;line-height:1.1;margin-bottom:8px}
+.card p{font-size:17px;line-height:1.45;color:#43434a}
+label{display:block;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:18px 0 7px}
+input[type=text],input[type=number]{width:100%;font:600 20px 'Inter',sans-serif;padding:14px 16px;border:3px solid var(--ink);border-radius:14px;outline:none}
+input:focus{border-color:var(--gd)}
+button{font:800 19px 'Inter',sans-serif;border:3px solid var(--ink);border-radius:999px;padding:14px 26px;background:var(--g);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.big{display:block;width:100%;font-size:22px;padding:18px;margin-top:22px}
+button.red{background:var(--r);color:#fff}button.plain{background:#fff}button.sm{font-size:15px;padding:9px 16px;border-width:2.5px}
+.err{color:var(--r);font-weight:700;margin-top:12px;min-height:22px}
+.draw{text-align:center;background:var(--gold);border:4px solid var(--ink);border-radius:22px;padding:26px 18px;margin:6px 0 4px}
+.draw small{display:block;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.draw .nm{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(34px,7vw,52px);line-height:1.02;letter-spacing:-.02em;margin:8px 0 6px;overflow-wrap:anywhere}
+.draw .br{font-family:'Caveat',cursive;font-size:34px;line-height:1;color:var(--r);overflow-wrap:anywhere}
+.timer{font-family:'Archivo',sans-serif;font-weight:900;font-size:64px;letter-spacing:-.02em;text-align:center;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+.timer.low{color:var(--gold)}.timer.out{color:#ff8a8a}
+.tlab{text-align:center;color:#bfe3cf;font-weight:700;font-size:15px;margin:6px 0 20px}
+.drop{border:3px dashed var(--ink);border-radius:18px;padding:22px;text-align:center;cursor:pointer;margin-top:14px;font-weight:700;font-size:18px;background:#f4f4f6}
+.prev{margin-top:14px;border:3px solid var(--ink);border-radius:18px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.prev img{max-width:86%;max-height:86%;display:block}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.sw span{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);cursor:pointer}
+.sw span.on{outline:4px solid var(--g);outline-offset:2px}
+.ok{background:#e6fadd;border:3px solid var(--gd);border-radius:16px;padding:14px 16px;font-weight:700;color:var(--gd);margin-top:14px;font-size:17px}
+.count{font-family:'Archivo',sans-serif;font-weight:900;font-size:120px;line-height:1;color:#fff;text-align:center;letter-spacing:-.03em}
+.csub{color:#bfe3cf;text-align:center;font-weight:700;font-size:18px;margin-bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:15px;font-weight:700;border:2.5px solid var(--ink);border-radius:999px;padding:7px 8px 7px 14px;display:flex;align-items:center;gap:8px;background:#fff}
+.chip.np{padding-right:14px}.chip.done{background:var(--g)}.chip.wait{border-style:dashed;color:var(--mute);border-color:#a9a9b2}
+.chip i{font-style:normal;font-weight:500;color:var(--mute)}
+.chip u{text-decoration:none;cursor:pointer;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.row input{width:110px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.tile{background:#fff;border-radius:18px;overflow:hidden;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .15s}
+.tile:hover{transform:translateY(-4px)}
+.tile .art{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.tile .art img{max-width:84%;max-height:84%;display:block}
+.tile .art .none{font-family:'Caveat',cursive;font-size:30px;color:var(--mute);text-align:center;padding:0 16px;line-height:1.05}
+.tile .cap{padding:12px 14px 14px;border-top:3px solid var(--ink)}
+.tile .cap small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:block}
+.tile .cap b{font-family:'Archivo',sans-serif;font-weight:800;font-size:19px;line-height:1.15;display:block;overflow-wrap:anywhere}
+.tile .cap span{font-size:14px;color:#43434a;overflow-wrap:anywhere}
+.tile .from{margin-top:8px;font-family:'Caveat',cursive;font-size:24px;line-height:1;color:var(--r)}
+.focus{position:fixed;inset:0;z-index:20;background:var(--night);display:flex;align-items:stretch}
+.focus .art{flex:1.25;display:flex;align-items:center;justify-content:center;min-width:0}
+.focus .art img{max-width:86%;max-height:86vh;display:block;filter:drop-shadow(0 20px 40px rgba(0,0,0,.25))}
+.focus .art .none{font-family:'Caveat',cursive;font-size:60px;color:var(--mute);text-align:center;padding:0 60px}
+.focus .side{flex:.75;background:#fff;padding:5vh 4vw;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.focus .n{font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.focus small{font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gd);margin-top:34px;display:block}
+.focus .who{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(40px,4.4vw,76px);line-height:1;letter-spacing:-.025em;margin-top:8px;overflow-wrap:anywhere}
+.focus .br{font-family:'Caveat',cursive;font-size:clamp(30px,3vw,48px);color:var(--r);line-height:1.05;margin-top:6px;overflow-wrap:anywhere}
+.focus .mask{margin-top:10px;display:inline-block;border:4px dashed var(--ink);border-radius:18px;padding:16px 26px;font-family:'Archivo',sans-serif;font-weight:900;font-size:44px;cursor:pointer;align-self:flex-start}
+.focus .rev{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.focus .nav{margin-top:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:30px}
+.focus .hint{font-size:14px;color:var(--mute);font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 22px}
+.foot{text-align:center;margin-top:30px}
+.foot a,.foot button{color:#8fb8a2;font-size:13px;background:none;border:0;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px}
+.hide{display:none!important}
+@media (max-width:800px){.focus{flex-direction:column}.focus .art{flex:1}.focus .side{flex:none;padding:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="snow" id="snow"></div><div class="lights" id="lights"></div>
+<main id="app"></main>
+<script>
+const SB='https://kcwnzzbtxqhmopjuoicc.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtjd256emJ0eHFobW9wanVvaWNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MjM5MDgsImV4cCI6MjA5ODQ5OTkwOH0.QgzaGxNEf-mbraQUv3WK24SQm8tBOl3lyMol8ZvyHKo';
+const HOST=new URLSearchParams(location.search).get('host');
+const app=document.getElementById('app');
+const SHIRTS=['#ffffff','#15141a','#f3ead7','#1f3b2d','#7a1f2b','#1d2b4f','#c9cdd3','#e8b7c4'];
+(function(){const s=document.getElementById('snow');for(let i=0;i<34;i++){const f=document.createElement('i'),z=3+Math.random()*7;f.style.cssText='left:'+Math.random()*100+'%;width:'+z+'px;height:'+z+'px;opacity:'+(.3+Math.random()*.6)+';animation-duration:'+(7+Math.random()*10)+'s;animation-delay:'+(-Math.random()*16)+'s';s.appendChild(f);}
+const l=document.getElementById('lights');for(let i=0;i<Math.max(10,Math.round(innerWidth/70));i++)l.appendChild(document.createElement('b'));})();
+function h(tag,attrs){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e[k]=v;else if(k==='style')e.style.cssText=v;else e.setAttribute(k,v);}
+ for(let i=2;i<arguments.length;i++){const c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
+async function rpc(fn,args){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(!r.ok)throw new Error('The server said no ('+r.status+'). Try again.');return r.json();}
+const pic=p=>SB+'/storage/v1/object/public/santa/'+encodeURIComponent(p);
+let skew=0;function left(dl){return dl?Math.round((new Date(dl).getTime()-(Date.now()+skew))/1000):null;}
+function clock(sec){if(sec==null)return '';const s=Math.max(0,sec);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function head(k,t1,t2){return [h('div',{class:'kick',text:k}),h('h1',null,t1,t2?h('em',{text:t2}):null)];}
+function setView(key,build){if(app.dataset.v===key)return false;app.dataset.v=key;app.className=build.wide?'wide':'';app.replaceChildren.apply(app,build());return true;}
+function artBox(path,shirt,cls){const b=h('div',{class:cls||'art',style:'background:'+(shirt||'#fff')});
+ if(path)b.appendChild(h('img',{src:pic(path),alt:'Secret Santa design',loading:'lazy'}));else b.appendChild(h('div',{class:'none',text:'This one is still at the North Pole'}));return b;}
+
+/* ============================== everyone ============================== */
+let me=null;try{me=JSON.parse(localStorage.getItem('santa26')||'null');}catch(e){}
+let st=null,mine=null,chosen=null,shirt='#ffffff',busy=false,gal=null;
+async function tick(){
+ try{st=await rpc('santa_status');skew=new Date(st.now).getTime()-Date.now();
+  if(me){mine=await rpc('santa_me',{p_id:me.id,p_token:me.token});if(!mine.ok){me=null;mine=null;localStorage.removeItem('santa26');}}
+  if(st.phase==='revealed'||st.phase==='unmasked'){const g=await rpc('santa_gallery');gal=g;}
+  render();}catch(e){}
+}
+function render(){
+ if(!st)return;
+ if(st.phase==='revealed'||st.phase==='unmasked')return viewGallery();
+ if(!me){if(st.phase==='lobby')return viewJoin();return viewLate();}
+ if(st.phase==='lobby')return viewWait();
+ if(st.phase==='dealt')return viewDraw();
+ return viewClosed();
+}
+function viewJoin(){
+ setView('join',function(){const nm=h('input',{type:'text',maxlength:'60',placeholder:'Your name',autocomplete:'name'}),br=h('input',{type:'text',maxlength:'60',placeholder:'Your brand name'}),er=h('div',{class:'err'});
+  const b=h('button',{class:'big',text:'Put me in the hat',onclick:async function(){er.textContent='';if(nm.value.trim().length<2||br.value.trim().length<2){er.textContent='Type your name and your brand first.';return;}b.disabled=true;
+   try{const r=await rpc('santa_join',{p_name:nm.value,p_brand:br.value});if(r.error){er.textContent=r.error==='dealt'?'The names were just dealt. Tell Eric in the chat.':'That did not work. Check both boxes.';b.disabled=false;return;}
+    me={id:r.id,token:r.token};localStorage.setItem('santa26',JSON.stringify(me));tick();}catch(e){er.textContent=e.message;b.disabled=false;}}});
+  return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'Get in the hat'}),h('p',{text:'You will draw one person on this call. You make a t-shirt design for their brand. Nobody knows who has who until Eric opens the presents.'}),
+   h('label',{text:'Your name'}),nm,h('label',{text:'Your brand'}),br,b,er)]);});
+}
+function viewWait(){
+ setView('wait',function(){return head('You are in the hat','Hang ','tight.').concat([h('div',{class:'count',id:'cnt'}),h('div',{class:'csub',text:'people in the hat'}),
+  h('div',{class:'card'},h('h2',{id:'hi'}),h('p',{text:'Keep this page open. The second Eric deals the names, the person you are designing for shows up right here.'}))]);});
+ document.getElementById('cnt').textContent=st.joined;document.getElementById('hi').textContent='Got you, '+(mine?mine.name:'')+'.';
+}
+function viewLate(){
+ setView('late',function(){return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'The names are already dealt'}),h('p',{text:'This round is in motion. Say hi in the chat and enjoy the show. The designs show up here when Eric opens the presents.'}))]);});
+}
+function viewClosed(){
+ setView('closed',function(){return head('Pencils down','Eyes on ','Eric.').concat([h('div',{class:'card'},h('h2',{text:mine&&mine.design_path?'Your gift is wrapped.':'Time is up.'}),h('p',{text:'Uploads are closed. The designs appear here the moment Eric opens the presents.'}))]);});
+}
+function viewDraw(){
+ const fresh=setView('draw',function(){
+  const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',class:'hide'}),er=h('div',{class:'err'}),okb=h('div',{class:'ok hide',id:'okb'});
+  const prev=h('div',{class:'prev hide',id:'prev',style:'background:'+shirt}),pim=h('img',{alt:'Your design'});prev.appendChild(pim);
+  const send=h('button',{class:'big',text:'Wrap it and send',disabled:''});
+  const sw=h('div',{class:'sw'});SHIRTS.forEach(function(c){const s=h('span',{style:'background:'+c,title:'Shirt color',onclick:function(){shirt=c;prev.style.background=c;[].forEach.call(sw.children,function(o){o.classList.toggle('on',o===s);});}});if(c===shirt)s.classList.add('on');sw.appendChild(s);});
+  const drop=h('div',{class:'drop',text:'Tap to pick your design (PNG or JPG)',onclick:function(){file.click();}});
+  file.onchange=async function(){er.textContent='';const f=file.files[0];if(!f)return;try{chosen=await shrink(f);pim.src=URL.createObjectURL(chosen.blob);prev.classList.remove('hide');send.disabled=false;drop.textContent='Pick a different file';}catch(e){er.textContent='That file would not open. Try a PNG or JPG.';}};
+  send.onclick=async function(){if(!chosen||busy)return;busy=true;send.disabled=true;send.textContent='Wrapping...';er.textContent='';
+   try{const name=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)+'-santa')+'.'+chosen.ext;
+    const up=await fetch(SB+'/storage/v1/object/santa/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':chosen.blob.type},body:chosen.blob});
+    if(!up.ok)throw new Error('Upload failed. Try once more.');
+    const r=await rpc('santa_submit',{p_id:me.id,p_token:me.token,p_path:name,p_shirt:shirt});
+    if(r.error)throw new Error(r.error==='closed'?'Uploads just closed.':'That did not save. Try once more.');
+    okb.textContent='Wrapped and under the tree. You can send a new one until time runs out.';okb.classList.remove('hide');send.textContent='Send a different one';tick();
+   }catch(e){er.textContent=e.message;send.textContent='Wrap it and send';}
+   busy=false;send.disabled=false;};
+  return [h('div',{class:'kick',text:'You are Secret Santa for'}),h('div',{style:'height:12px'}),
+   h('div',{class:'draw'},h('small',{text:'Design a tee for'}),h('div',{class:'nm',id:'gn'}),h('div',{class:'br',id:'gb'})),
+   h('div',{style:'height:22px'}),h('div',{class:'timer',id:'tm'}),h('div',{class:'tlab',id:'tl',text:'left to design'}),
+   h('div',{class:'card'},h('h2',{text:'Make it. Then drop it here.'}),h('p',{text:'One t-shirt design their brand could sell. Use whatever you normally use. Shh: do not say who you got.'}),
+    file,drop,h('label',{text:'Shirt color behind it'}),sw,prev,send,er,okb)];});
+ document.getElementById('gn').textContent=mine.giftee_name||'';document.getElementById('gb').textContent=mine.giftee_brand||'';
+ if(fresh&&mine.design_path){const o=document.getElementById('okb');o.textContent='Your design is already under the tree. You can send a new one until time runs out.';o.classList.remove('hide');}
+ paintTimer();
+}
+function paintTimer(){const t=document.getElementById('tm');if(!t||!st)return;const s=left(st.deadline);t.textContent=clock(s);t.className='timer'+(s<=0?' out':s<=120?' low':'');const l=document.getElementById('tl');if(l)l.textContent=s<=0?'Time is up. Send it now!':'left to design';}
+function shrink(f){return new Promise(function(res,rej){const im=new Image();im.onload=function(){const m=1800,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),hh=Math.round(im.height*k);
+  const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(im,0,0,w,hh);const jpg=f.type==='image/jpeg';
+  c.toBlob(function(b){b?res({blob:b,ext:jpg?'jpg':'png'}):rej(new Error('x'));},jpg?'image/jpeg':'image/png',.9);};im.onerror=rej;im.src=URL.createObjectURL(f);});}
+function viewGallery(){
+ const cards=gal||[];const key='gal'+st.phase+cards.length+cards.filter(function(c){return c.path;}).length;
+ const b=function(){return head('The presents are open','Secret Santa ','gallery.').concat([grid(cards,null)]);};b.wide=true;setView(key,b);
+}
+function grid(cards,onpick){const g=h('div',{class:'grid'});cards.forEach(function(c,i){
+  const cap=h('div',{class:'cap'},h('small',{text:'Made for'}),h('b',{text:c.for_name}),h('span',{text:c.for_brand}));
+  if(c.from_name&&c.show!==false)cap.appendChild(h('div',{class:'from',text:'from '+c.from_name}));
+  g.appendChild(h('div',{class:'tile',onclick:function(){if(onpick)onpick(i);else if(c.path)window.open(pic(c.path),'_blank','noopener');}},artBox(c.path,c.shirt),cap));});return g;}
+
+/* ============================== host ============================== */
+let hs=null,focus=-1,shown={},order=[];
+async function htick(){try{const r=await rpc('santa_host',{p_key:HOST});if(r.error){setView('bad',function(){return head('Host page','Wrong ','key.');});return;}hs=r;skew=new Date(r.now).getTime()-Date.now();hrender();}catch(e){}}
+async function act(fn,args,sure){if(sure&&!confirm(sure))return;try{const r=await rpc(fn,Object.assign({p_key:HOST},args||{}));if(r&&r.error)alert(r.error==='few'?'You need at least 2 people in the hat.':'That did not work ('+r.error+').');}catch(e){alert(e.message);}app.dataset.v='';htick();}
+function chips(list,fn){const c=h('div',{class:'chips'});list.forEach(function(p){c.appendChild(fn(p));});return c;}
+function ring(){const by={};hs.people.forEach(function(p){by[p.id]=p;});const seen={},out=[];let cur=hs.people[0];while(cur&&!seen[cur.id]){seen[cur.id]=1;out.push(cur);cur=by[cur.giftee];}hs.people.forEach(function(p){if(!seen[p.id])out.push(p);});return out;}
+function hrender(){
+ const P=hs.people,n=P.length,done=P.filter(function(p){return p.path;}).length,ph=hs.phase;
+ const foot=function(){return h('div',{class:'foot'},h('button',{text:'Start over (wipes everyone and every design)',onclick:function(){if(prompt('Type RESET to wipe the whole Secret Santa.')==='RESET')act('santa_reset');}}));};
+ if(ph==='lobby'){
+  setView('h-lobby'+P.map(function(p){return p.id;}).join(''),function(){const mins=h('input',{type:'number',min:'1',max:'120',value:'15',id:'mins'});
+   return head('Host · step 1 of 4','Who is in ','the hat?').concat([h('div',{class:'count',text:String(n)}),h('div',{class:'csub',text:'people in the hat. Match this to the Zoom count before you deal.'}),
+    h('div',{class:'card'},h('h2',{text:'Share this link in the Zoom chat'}),h('p',{style:'font-weight:800;font-size:22px;color:#2a7e0c;overflow-wrap:anywhere',text:location.origin+location.pathname}),
+     chips(P,function(p){return h('span',{class:'chip'},p.name+' ',h('i',{text:p.brand}),h('u',{title:'Remove',text:'×',onclick:function(){act('santa_remove',{p_id:p.id},'Remove '+p.name+' from the hat?');}}));}),
+     h('div',{class:'row'},h('span',{style:'font-weight:700',text:'Minutes to design:'}),mins,h('button',{text:'Deal the names',onclick:function(){act('santa_deal',{p_minutes:parseInt(document.getElementById('mins').value,10)||15},'Deal the names to '+n+' people? Nobody can join after this.');}}))),foot()]);});
+  return;}
+ if(ph==='dealt'||ph==='closed'){
+  setView('h-'+ph+done+n,function(){const wait=P.filter(function(p){return !p.path;}),ok=P.filter(function(p){return p.path;});
+   return head('Host · step '+(ph==='dealt'?'2':'3')+' of 4',ph==='dealt'?'Everyone is ':'Uploads are ',ph==='dealt'?'designing.':'closed.').concat([
+    ph==='dealt'?h('div',{class:'timer',id:'tm'}):null,ph==='dealt'?h('div',{class:'tlab',id:'tl',text:'left to design'}):null,
+    h('div',{class:'count',text:done+' / '+n}),h('div',{class:'csub',text:'designs under the tree'}),
+    h('div',{class:'bar'},ph==='dealt'?h('button',{class:'plain',text:'+2 minutes',onclick:function(){act('santa_more_time',{p_minutes:2});}}):h('button',{class:'plain',text:'Reopen uploads',onclick:function(){act('santa_phase',{p_phase:'dealt'});}}),
+     ph==='dealt'?h('button',{class:'red',text:'Close uploads',onclick:function(){act('santa_phase',{p_phase:'closed'},'Close uploads now? '+(n-done)+' people have not sent a design.');}}):h('button',{text:'Open the presents',onclick:function(){act('santa_phase',{p_phase:'revealed'},'Open the presents? Every design shows on everyone\'s screen. Who made what stays hidden.');}})),
+    h('div',{class:'card'},h('h2',{text:'Still wrapping ('+wait.length+')'}),chips(wait,function(p){return h('span',{class:'chip np wait',text:p.name});}),h('h2',{style:'margin-top:22px',text:'Done ('+ok.length+')'}),chips(ok,function(p){return h('span',{class:'chip np done',text:p.name});})),foot()]);});
+  paintHostTimer();return;}
+ order=ring();
+ if(focus>=0)return hfocus();
+ const b=function(){const cards=order.map(function(p){return {for_name:p.for_name,for_brand:p.for_brand,path:p.path,shirt:p.shirt,from_name:p.name,show:!!shown[p.id]||ph==='unmasked'};});
+  return head('Host · step 4 of 4','The presents ','are open.').concat([h('div',{class:'bar'},h('button',{text:'Walk through them one by one',onclick:function(){focus=0;app.dataset.v='';hrender();}}),
+   ph==='revealed'?h('button',{class:'plain',text:'Show everyone who made what',onclick:function(){act('santa_phase',{p_phase:'unmasked'},'Show every Secret Santa name on everyone\'s screen?');}}):null),
+   grid(cards,function(i){focus=i;app.dataset.v='';hrender();}),foot()]);};b.wide=true;
+ setView('h-gal'+ph+done+Object.keys(shown).length,b);
+}
+function paintHostTimer(){const t=document.getElementById('tm');if(!t||!hs)return;const s=left(hs.deadline);t.textContent=clock(s);t.className='timer'+(s<=0?' out':s<=120?' low':'');const l=document.getElementById('tl');if(l)l.textContent=s<=0?'Time is up':'left to design';}
+function hfocus(){const p=order[focus],open=!!shown[p.id];
+ setView('h-f'+focus+open+(p.path||''),function(){const side=h('div',{class:'side'},h('div',{class:'n',text:'Present '+(focus+1)+' of '+order.length}),
+   h('small',{text:'Made for'}),h('div',{class:'who',text:p.for_name||''}),h('div',{class:'br',text:p.for_brand||''}),h('small',{text:'Their Secret Santa was'}),
+   open?h('div',{class:'rev'},h('div',{class:'who',text:p.name}),h('div',{class:'br',text:p.brand})):h('div',{class:'mask',text:'? ? ?',onclick:unmask}),
+   h('div',{class:'nav'},h('button',{class:'plain sm',text:'Back',onclick:function(){step(-1);}}),h('button',{class:'sm',text:open?'Next present':'Reveal the Santa',onclick:function(){open?step(1):unmask();}}),h('button',{class:'plain sm',text:'All presents',onclick:function(){focus=-1;app.dataset.v='';hrender();}}),h('span',{class:'hint',text:'Space = reveal, then next. Arrows = move. Esc = all.'})));
+  return [h('div',{class:'focus'},artBox(p.path,p.shirt),side)];});}
+function unmask(){shown[order[focus].id]=1;hrender();}
+function step(d){focus=Math.max(0,Math.min(order.length-1,focus+d));hrender();}
+document.addEventListener('keydown',function(e){if(!HOST||focus<0)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();shown[order[focus].id]?step(1):unmask();}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape'){focus=-1;app.dataset.v='';hrender();}});
+
+if(HOST){htick();setInterval(htick,3000);setInterval(paintHostTimer,500);}
+else{tick();setInterval(tick,4000);setInterval(paintTimer,500);}
+</script></body></html>
