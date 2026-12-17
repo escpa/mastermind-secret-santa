@@ -25,7 +25,7 @@ h1 em{font-style:normal;color:var(--gold)}
 .card h2{font-family:'Archivo',sans-serif;font-weight:800;font-size:28px;letter-spacing:-.015em;line-height:1.1;margin-bottom:8px}
 .card p{font-size:17px;line-height:1.45;color:#43434a}
 label{display:block;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:18px 0 7px}
-input[type=text],input[type=number]{width:100%;font:600 20px 'Inter',sans-serif;padding:14px 16px;border:3px solid var(--ink);border-radius:14px;outline:none}
+input[type=text],input[type=number],input[type=datetime-local]{width:100%;font:600 20px 'Inter',sans-serif;padding:14px 16px;border:3px solid var(--ink);border-radius:14px;outline:none}
 input:focus{border-color:var(--gd)}
 button{font:800 19px 'Inter',sans-serif;border:3px solid var(--ink);border-radius:999px;padding:14px 26px;background:var(--g);color:var(--ink);cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
@@ -132,7 +132,12 @@ function dl(path,forName,fromName,j){const ext=path.slice(path.lastIndexOf('.'))
 let skew=0;function left(dl){return dl?Math.round((new Date(dl).getTime()-(Date.now()+skew))/1000):null;}
 function site(v){return String(v||'').trim().replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');}
 function isSite(v){return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v);}
-function clock(sec){if(sec==null)return '';const s=Math.max(0,sec);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+const weekly=o=>!!(o&&o.due_by);
+function day(d){return new Date(d).toLocaleString('en-US',{weekday:'long',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});}
+function myLink(p){return location.origin+location.pathname+'?me='+p.id+'.'+p.token;}
+function copyBtn(label,txt){const b=h('button',{class:'plain sm',text:label,onclick:function(){const no=function(){prompt('Copy this:',txt);};try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent=label;},1800);},no);}catch(e){no();}}});return b;}
+function keepCard(){return h('div',{class:'card'},h('h2',{text:'Save your private link'}),h('p',{text:'It brings you back to this page on any phone or computer. It shows who you drew, so keep it to yourself.'}),h('div',{class:'row'},copyBtn('Copy my private link',myLink(me))));}
+function clock(sec){if(sec==null)return '';const s=Math.max(0,sec);if(s>=86400)return Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h';if(s>=3600)return Math.floor(s/3600)+'h '+String(Math.floor(s%3600/60)).padStart(2,'0')+'m';return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function head(k,t1,t2){return [h('div',{class:'kick',text:k}),h('h1',null,t1,t2?h('em',{text:t2}):null)];}
 function setView(key,build){if(app.dataset.v===key)return false;app.dataset.v=key;app.className=build.wide?'wide':'';app.replaceChildren.apply(app,build());return true;}
 function artBox(path,shirt,cls){const b=h('div',{class:cls||'art',style:'background:'+(shirt||'#fff')});
@@ -140,6 +145,7 @@ function artBox(path,shirt,cls){const b=h('div',{class:cls||'art',style:'backgro
 
 /* ============================== everyone ============================== */
 let me=null;try{me=JSON.parse(localStorage.getItem('santa26')||'null');}catch(e){}
+(function(){const m=/^([0-9a-f-]{36})\.([0-9a-f-]{36})$/i.exec(new URLSearchParams(location.search).get('me')||'');if(m){me={id:m[1],token:m[2]};try{localStorage.setItem('santa26',JSON.stringify(me));}catch(e){}}})();
 let st=null,mine=null,chosen=null,shirt='#ffffff',busy=false,gal=null;
 async function tick(){
  try{st=await rpc('santa_status');skew=new Date(st.now).getTime()-Date.now();
@@ -156,26 +162,26 @@ function render(){
  return viewClosed();
 }
 function viewJoin(){
- setView('join',function(){const nm=h('input',{type:'text',maxlength:'60',placeholder:'Your name',autocomplete:'name'}),br=h('input',{type:'text',maxlength:'90',placeholder:'yourstore.com',autocapitalize:'none',autocorrect:'off',inputmode:'url'}),er=h('div',{class:'err'});
+ setView('join'+(st.due_by||''),function(){const wk=weekly(st);const nm=h('input',{type:'text',maxlength:'60',placeholder:'Your name',autocomplete:'name'}),br=h('input',{type:'text',maxlength:'90',placeholder:'yourstore.com',autocapitalize:'none',autocorrect:'off',inputmode:'url'}),er=h('div',{class:'err'});
   const b=h('button',{class:'big',text:'Put me in the hat',onclick:async function(){er.textContent='';if(nm.value.trim().length<2||!isSite(site(br.value))){er.textContent='Type your name and your store website, like yourstore.com';return;}b.disabled=true;
-   try{const r=await rpc('santa_join',{p_name:nm.value,p_brand:site(br.value)});if(r.error){er.textContent=r.error==='dealt'?'The names were just dealt. Tell Eric in the chat.':'That did not work. Check both boxes (keep the website short, like yourstore.com).';b.disabled=false;return;}
+   try{const r=await rpc('santa_join',{p_name:nm.value,p_brand:site(br.value)});if(r.error){er.textContent=r.error==='dealt'?'The names were just dealt. Message Eric.':'That did not work. Check both boxes (keep the website short, like yourstore.com).';b.disabled=false;return;}
     me={id:r.id,token:r.token};localStorage.setItem('santa26',JSON.stringify(me));tick();}catch(e){er.textContent=e.message;b.disabled=false;}}});
-  return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'Get in the hat'}),h('p',{text:'You will draw one person on this call. You make a t-shirt design for their store. Nobody knows who has who until Eric opens the presents.'}),
+  return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'Get in the hat'}),wk?h('p',{style:'font-weight:800',text:'Sign up by '+day(st.join_by)+'. Designs are due '+day(st.due_by)+'.'}):null,h('p',{text:wk?'You will draw one person in the Mastermind. You make a t-shirt design for their store. Nobody knows who has who until Eric opens the presents.':'You will draw one person on this call. You make a t-shirt design for their store. Nobody knows who has who until Eric opens the presents.'}),
    h('label',{text:'Your name'}),nm,h('label',{text:'Your store website'}),br,b,er)]);});
 }
 function viewWait(){
- setView('wait',function(){return head('You are in the hat','Hang ','tight.').concat([h('div',{class:'count',id:'cnt'}),h('div',{class:'csub',text:'people in the hat'}),
-  h('div',{class:'card'},h('h2',{id:'hi'}),h('p',{text:'Keep this page open. The second Eric deals the names, the person you are designing for shows up right here.'}))]);});
+ setView('wait'+(st.due_by||''),function(){const wk=weekly(st);return head('You are in the hat','Hang ','tight.').concat([h('div',{class:'count',id:'cnt'}),h('div',{class:'csub',text:'people in the hat'}),
+  h('div',{class:'card'},h('h2',{id:'hi'}),h('p',{text:wk?'Sign-up closes '+day(st.join_by)+'. After that Eric deals the names. Come back to this page to see who you are designing for. Designs are due '+day(st.due_by)+'.':'Keep this page open. The second Eric deals the names, the person you are designing for shows up right here.'})),wk?keepCard():null].filter(Boolean));});
  document.getElementById('cnt').textContent=st.joined;document.getElementById('hi').textContent='Got you, '+(mine?mine.name:'')+'.';
 }
 function viewLate(){
- setView('late',function(){return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'The names are already dealt'}),h('p',{text:'This round is in motion. Say hi in the chat and enjoy the show. The designs show up here when Eric opens the presents.'}))]);});
+ setView('late',function(){return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'The names are already dealt'}),h('p',{text:''+(weekly(st)?'Already signed up? Open the private link you saved, or ask Eric for it.':'This round is in motion. Say hi in the chat and enjoy the show.')+' The designs show up here when Eric opens the presents.'}))]);});
 }
 function viewClosed(){
  setView('closed',function(){return head('Pencils down','Eyes on ','Eric.').concat([h('div',{class:'card'},h('h2',{text:ds(mine).length?(ds(mine).length>1?'Your '+ds(mine).length+' gifts are wrapped.':'Your gift is wrapped.'):'Time is up.'}),h('p',{text:'Uploads are closed. The designs appear here the moment Eric opens the presents.'}))]);});
 }
 function viewDraw(){
- const fresh=setView('draw',function(){
+ const fresh=setView('draw'+(weekly(st)?st.deadline:''),function(){
   const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',class:'hide'}),er=h('div',{class:'err',id:'der'}),okb=h('div',{class:'ok hide',id:'okb'});
   const prev=h('div',{class:'prev hide',id:'prev',style:'background:'+shirt}),pim=h('img',{alt:'Your design'});prev.appendChild(pim);
   const send=h('button',{class:'big',text:'Wrap it and send',disabled:''});
@@ -194,10 +200,10 @@ function viewDraw(){
    busy=false;};
   return [h('div',{class:'kick',text:'You are Secret Santa for'}),h('div',{style:'height:12px'}),
    h('div',{class:'draw'},h('small',{text:'Design a tee for'}),h('div',{class:'nm',id:'gn'}),h('a',{class:'br',id:'gb',target:'_blank',rel:'noopener'}),h('small',{style:'margin-top:10px;letter-spacing:.1em',text:'Tap the link to open their store'})),
-   h('div',{style:'height:22px'}),h('div',{class:'timer',id:'tm'}),h('div',{class:'tlab',id:'tl',text:'left to design'}),
+   h('div',{style:'height:22px'}),h('div',{class:'timer',id:'tm'}),h('div',{class:'tlab',id:'tl',text:'left to design'}),weekly(st)?h('div',{class:'csub',style:'margin-top:6px',text:'Due '+day(st.deadline)}):null,
    h('div',{class:'card'},h('h2',{text:'Make it. Then drop it here.'}),h('p',{text:'A t-shirt design their store could sell. Tap their link above to see what they sell. Use whatever you normally use. Made more than one? Send them all. Shh: do not say who you got.'}),
     h('div',{id:'sentwrap',class:'hide'},h('label',{id:'sentl'}),h('div',{class:'sent',id:'sent'})),
-    file,drop,h('label',{text:'Shirt color behind it'}),sw,prev,send,er,okb)];});
+    file,drop,h('label',{text:'Shirt color behind it'}),sw,prev,send,er,okb),weekly(st)?keepCard():null].filter(Boolean);});
  document.getElementById('gn').textContent=mine.giftee_name||'';(function(){const a=document.getElementById('gb'),v=site(mine.giftee_brand);a.textContent=v;if(isSite(v))a.href='https://'+v;})();
  if(fresh&&ds(mine).length){const o=document.getElementById('okb');o.textContent='Your design is under the tree. Made another one? Add it too.';o.classList.remove('hide');}
  paintSent();paintTimer();
@@ -232,24 +238,30 @@ async function htick(){try{const r=await rpc('santa_host',{p_key:HOST});if(r.err
 async function act(fn,args,sure){if(sure&&!confirm(sure))return;try{const r=await rpc(fn,Object.assign({p_key:HOST},args||{}));if(r&&r.error)alert(r.error==='few'?'You need at least 2 people in the hat.':'That did not work ('+r.error+').');}catch(e){alert(e.message);}app.dataset.v='';htick();}
 function chips(list,fn){const c=h('div',{class:'chips'});list.forEach(function(p){c.appendChild(fn(p));});return c;}
 function ring(){const by={};hs.people.forEach(function(p){by[p.id]=p;});const seen={},out=[];let cur=hs.people[0];while(cur&&!seen[cur.id]){seen[cur.id]=1;out.push(cur);cur=by[cur.giftee];}hs.people.forEach(function(p){if(!seen[p.id])out.push(p);});return out;}
+function modeCard(){
+ if(weekly(hs))return h('div',{class:'card'},h('h2',{text:'Slack mode is on'}),h('p',{text:'Sign up by '+day(hs.join_by)+'. Designs due '+day(hs.due_by)+'.'}),h('div',{class:'row'},h('button',{class:'plain sm',text:'Change the dates',onclick:function(){act('santa_schedule',{p_join_by:null,p_due_by:null});}})));
+ const z=function(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);},nxt=function(dow,from){const d=new Date(from);d.setDate(d.getDate()+((dow-d.getDay()+7)%7||7));d.setHours(23,59,0,0);return d;};
+ const a=nxt(0,Date.now()),j=h('input',{type:'datetime-local',value:z(a)}),u=h('input',{type:'datetime-local',value:z(nxt(5,a))});
+ return h('div',{class:'card'},h('h2',{text:'Or run it in Slack over a few days'}),h('label',{text:'Sign up by'}),j,h('label',{text:'Designs due by'}),u,
+  h('div',{class:'row'},h('button',{class:'plain',text:'Turn on Slack mode',onclick:function(){if(!j.value||!u.value||new Date(u.value)<=new Date(j.value)){alert('The design date has to be after the sign-up date.');return;}act('santa_schedule',{p_join_by:new Date(j.value).toISOString(),p_due_by:new Date(u.value).toISOString()});}})));}
 function hrender(){
  const P=hs.people,n=P.length,done=P.filter(function(p){return p.path;}).length,ph=hs.phase;
  const foot=function(){return h('div',{class:'foot'},h('button',{text:'Start over (wipes everyone and every design)',onclick:function(){if(prompt('Type RESET to wipe the whole Secret Santa.')==='RESET')act('santa_reset');}}));};
  if(ph==='lobby'){
-  setView('h-lobby'+P.map(function(p){return p.id;}).join(''),function(){const mins=h('input',{type:'number',min:'1',max:'120',value:'15',id:'mins'});
-   return head('Host · step 1 of 4','Who is in ','the hat?').concat([h('div',{class:'count',text:String(n)}),h('div',{class:'csub',text:'people in the hat. Match this to the Zoom count before you deal.'}),
-    h('div',{class:'card'},h('h2',{text:'Share this link in the Zoom chat'}),h('p',{style:'font-weight:800;font-size:22px;color:#2a7e0c;overflow-wrap:anywhere',text:location.origin+location.pathname}),
+  setView('h-lobby'+(hs.join_by||'')+(hs.due_by||'')+P.map(function(p){return p.id;}).join(''),function(){const mins=h('input',{type:'number',min:'1',max:'120',value:'15',id:'mins'}),wk=weekly(hs);
+   return head('Host · step 1 of 4','Who is in ','the hat?').concat([h('div',{class:'count',text:String(n)}),h('div',{class:'csub',text:'people in the hat. '+(wk?'Deal the names after sign-up closes.':'Match this to the Zoom count before you deal.')}),
+    h('div',{class:'card'},h('h2',{text:wk?'Post this link in Slack':'Share this link in the Zoom chat'}),h('p',{style:'font-weight:800;font-size:22px;color:#2a7e0c;overflow-wrap:anywhere',text:location.origin+location.pathname}),
      chips(P,function(p){return h('span',{class:'chip'},p.name+' ',h('i',{text:p.brand}),h('u',{title:'Remove',text:'×',onclick:function(){act('santa_remove',{p_id:p.id},'Remove '+p.name+' from the hat?');}}));}),
-     h('div',{class:'row'},h('span',{style:'font-weight:700',text:'Minutes to design:'}),mins,h('button',{text:'Deal the names',onclick:function(){act('santa_deal',{p_minutes:parseInt(document.getElementById('mins').value,10)||15},'Deal the names to '+n+' people? Nobody can join after this.');}}))),foot()]);});
+     h('div',{class:'row'},wk?null:h('span',{style:'font-weight:700',text:'Minutes to design:'}),wk?null:mins,h('button',{text:'Deal the names',onclick:function(){act('santa_deal',{p_minutes:parseInt(mins.value,10)||15},(wk&&new Date(hs.join_by)>Date.now()+skew?'Sign-up is still open until '+day(hs.join_by)+'. ':'')+'Deal the names to '+n+' people? Nobody can join after this.');}}))),modeCard(),foot()]);});
   return;}
  if(ph==='dealt'||ph==='closed'){
   setView('h-'+ph+done+n,function(){const wait=P.filter(function(p){return !p.path;}),ok=P.filter(function(p){return p.path;});
    return head('Host · step '+(ph==='dealt'?'2':'3')+' of 4',ph==='dealt'?'Everyone is ':'Uploads are ',ph==='dealt'?'designing.':'closed.').concat([
     ph==='dealt'?h('div',{class:'timer',id:'tm'}):null,ph==='dealt'?h('div',{class:'tlab',id:'tl',text:'left to design'}):null,
     h('div',{class:'count',text:done+' / '+n}),h('div',{class:'csub',text:'designs under the tree'}),
-    h('div',{class:'bar'},ph==='dealt'?h('button',{class:'plain',text:'+2 minutes',onclick:function(){act('santa_more_time',{p_minutes:2});}}):h('button',{class:'plain',text:'Reopen uploads',onclick:function(){act('santa_phase',{p_phase:'dealt'});}}),
+    h('div',{class:'bar'},ph==='dealt'?h('button',{class:'plain',text:weekly(hs)?'+1 day':'+2 minutes',onclick:function(){act('santa_more_time',{p_minutes:weekly(hs)?1440:2});}}):h('button',{class:'plain',text:'Reopen uploads',onclick:function(){act('santa_phase',{p_phase:'dealt'});}}),
      ph==='dealt'?h('button',{class:'red',text:'Close uploads',onclick:function(){act('santa_phase',{p_phase:'closed'},'Close uploads now? '+(n-done)+' people have not sent a design.');}}):h('button',{text:'Open the presents',onclick:function(){act('santa_phase',{p_phase:'revealed'},'Open the presents? Every design shows on everyone\'s screen. Who made what stays hidden.');}})),
-    h('div',{class:'card'},h('h2',{text:'Still wrapping ('+wait.length+')'}),chips(wait,function(p){return h('span',{class:'chip np wait',text:p.name});}),h('h2',{style:'margin-top:22px',text:'Done ('+ok.length+')'}),chips(ok,function(p){return h('span',{class:'chip np done',text:p.name});})),foot()]);});
+    h('div',{class:'card'},h('h2',{text:'Still wrapping ('+wait.length+')'}),weekly(hs)?h('p',{text:'Someone lost their page? Click their name to copy their private link, then DM it to them.'}):null,chips(wait,function(p){if(!weekly(hs))return h('span',{class:'chip np wait',text:p.name});const b=copyBtn(p.name,myLink(p));b.className='chip np wait';b.style.cssText='cursor:pointer;font-family:inherit;box-shadow:none';return b;}),h('h2',{style:'margin-top:22px',text:'Done ('+ok.length+')'}),chips(ok,function(p){return h('span',{class:'chip np done',text:p.name});})),foot()]);});
   paintHostTimer();return;}
  order=ring();
  if(focus>=0)return hfocus();
