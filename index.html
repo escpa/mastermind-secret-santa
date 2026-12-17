@@ -84,6 +84,31 @@ a.br{display:block;text-decoration:underline;text-underline-offset:5px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 22px}
 .foot{text-align:center;margin-top:30px}
 .foot a,.foot button{color:#8fb8a2;font-size:13px;background:none;border:0;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px}
+.sent{display:flex;flex-wrap:wrap;gap:14px;margin-top:4px}
+.sent div{position:relative;width:92px;height:92px;border:3px solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center}
+.sent img{max-width:84%;max-height:84%;display:block}
+.sent u{position:absolute;right:-10px;top:-10px;text-decoration:none;cursor:pointer;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+.more{display:flex;gap:7px;flex-wrap:wrap;padding:9px 12px;border-top:3px solid var(--ink)}
+.more span{width:42px;height:42px;border:2.5px solid var(--ink);border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+.more span.on{outline:3px solid var(--g);outline-offset:1px}
+.more img{max-width:84%;max-height:84%;display:block}
+.tile .cap a.save{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;color:var(--gd)}
+.focus .art{position:relative}
+.focus .art .more{position:absolute;left:0;right:0;bottom:3vh;justify-content:center;border:0;gap:10px}
+.focus .art .more span{width:66px;height:66px;border-width:3px;border-radius:12px}
+.focus .art .more img{max-width:84%;max-height:84%;filter:none}
+.sog{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
+.sog .card{margin:0}
+.so small{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gd);display:block;margin-bottom:4px}
+.so .by{font-family:'Caveat',cursive;font-size:26px;line-height:1.05;color:var(--r);margin-top:8px}
+.sol{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.sol>div{width:132px;text-align:center}
+.sol .th{width:132px;height:132px;border:3px solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center}
+.sol .th img{max-width:84%;max-height:84%;display:block}
+.sol a{display:block;margin-top:7px;font-size:14px;font-weight:800;color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:6px 0;text-decoration:none;background:var(--g)}
+.sol a.op{background:#fff;font-weight:700}
+.note{color:#bfe3cf;text-align:center;font-weight:600;font-size:16px;line-height:1.45;max-width:760px;margin:0 auto 22px}
+textarea.list{width:100%;max-width:900px;height:220px;display:block;margin:0 auto 22px;font:500 14px/1.4 ui-monospace,Menlo,monospace;padding:12px;border:3px solid var(--ink);border-radius:14px}
 .hide{display:none!important}
 @media (max-width:800px){.focus{flex-direction:column}.focus .art{flex:1}.focus .side{flex:none;padding:22px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -101,6 +126,9 @@ function h(tag,attrs){const e=document.createElement(tag);for(const k in (attrs|
  for(let i=2;i<arguments.length;i++){const c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
 async function rpc(fn,args){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(!r.ok)throw new Error('The server said no ('+r.status+'). Try again.');return r.json();}
 const pic=p=>SB+'/storage/v1/object/public/santa/'+encodeURIComponent(p);
+const MAXD=6;
+function ds(c){if(!c)return [];if(c.designs&&c.designs.length)return c.designs;const p=c.path||c.design_path;return p?[{path:p,shirt:c.shirt}]:[];}
+function dl(path,forName,fromName,j){const ext=path.slice(path.lastIndexOf('.'));const nm=('For '+(forName||'you')+(fromName?' - from '+fromName:'')+' - design '+(j+1)).replace(/[^\w .&-]+/g,'').slice(0,90)+ext;return pic(path)+'?download='+encodeURIComponent(nm);}
 let skew=0;function left(dl){return dl?Math.round((new Date(dl).getTime()-(Date.now()+skew))/1000):null;}
 function site(v){return String(v||'').trim().replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');}
 function isSite(v){return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v);}
@@ -144,49 +172,62 @@ function viewLate(){
  setView('late',function(){return head('WeScale Mastermind · Holiday Party','Secret ','Santa.').concat([h('div',{class:'card'},h('h2',{text:'The names are already dealt'}),h('p',{text:'This round is in motion. Say hi in the chat and enjoy the show. The designs show up here when Eric opens the presents.'}))]);});
 }
 function viewClosed(){
- setView('closed',function(){return head('Pencils down','Eyes on ','Eric.').concat([h('div',{class:'card'},h('h2',{text:mine&&mine.design_path?'Your gift is wrapped.':'Time is up.'}),h('p',{text:'Uploads are closed. The designs appear here the moment Eric opens the presents.'}))]);});
+ setView('closed',function(){return head('Pencils down','Eyes on ','Eric.').concat([h('div',{class:'card'},h('h2',{text:ds(mine).length?(ds(mine).length>1?'Your '+ds(mine).length+' gifts are wrapped.':'Your gift is wrapped.'):'Time is up.'}),h('p',{text:'Uploads are closed. The designs appear here the moment Eric opens the presents.'}))]);});
 }
 function viewDraw(){
  const fresh=setView('draw',function(){
-  const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',class:'hide'}),er=h('div',{class:'err'}),okb=h('div',{class:'ok hide',id:'okb'});
+  const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',class:'hide'}),er=h('div',{class:'err',id:'der'}),okb=h('div',{class:'ok hide',id:'okb'});
   const prev=h('div',{class:'prev hide',id:'prev',style:'background:'+shirt}),pim=h('img',{alt:'Your design'});prev.appendChild(pim);
   const send=h('button',{class:'big',text:'Wrap it and send',disabled:''});
   const sw=h('div',{class:'sw'});SHIRTS.forEach(function(c){const s=h('span',{style:'background:'+c,title:'Shirt color',onclick:function(){shirt=c;prev.style.background=c;[].forEach.call(sw.children,function(o){o.classList.toggle('on',o===s);});}});if(c===shirt)s.classList.add('on');sw.appendChild(s);});
-  const drop=h('div',{class:'drop',text:'Tap to pick your design (PNG or JPG)',onclick:function(){file.click();}});
-  file.onchange=async function(){er.textContent='';const f=file.files[0];if(!f)return;try{chosen=await shrink(f);pim.src=URL.createObjectURL(chosen.blob);prev.classList.remove('hide');send.disabled=false;drop.textContent='Pick a different file';}catch(e){er.textContent='That file would not open. Try a PNG or JPG.';}};
+  const drop=h('div',{class:'drop',id:'drp',text:'Tap to pick your design (PNG or JPG)',onclick:function(){if(ds(mine).length>=MAXD){er.textContent='You have '+MAXD+' under the tree. Take one out to add another.';return;}file.click();}});
+  file.onchange=async function(){er.textContent='';const f=file.files[0];if(!f)return;try{chosen=await shrink(f);pim.src=URL.createObjectURL(chosen.blob);prev.classList.remove('hide');send.disabled=false;okb.classList.add('hide');drop.textContent='Pick a different file';}catch(e){er.textContent='That file would not open. Try a PNG or JPG.';}file.value='';};
   send.onclick=async function(){if(!chosen||busy)return;busy=true;send.disabled=true;send.textContent='Wrapping...';er.textContent='';
    try{const name=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)+'-santa')+'.'+chosen.ext;
     const up=await fetch(SB+'/storage/v1/object/santa/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':chosen.blob.type},body:chosen.blob});
     if(!up.ok)throw new Error('Upload failed. Try once more.');
     const r=await rpc('santa_submit',{p_id:me.id,p_token:me.token,p_path:name,p_shirt:shirt});
-    if(r.error)throw new Error(r.error==='closed'?'Uploads just closed.':'That did not save. Try once more.');
-    okb.textContent='Wrapped and under the tree. You can send a new one until time runs out.';okb.classList.remove('hide');send.textContent='Send a different one';tick();
-   }catch(e){er.textContent=e.message;send.textContent='Wrap it and send';}
-   busy=false;send.disabled=false;};
+    if(r.error)throw new Error(r.error==='closed'?'Uploads just closed.':r.error==='max'?'You have '+MAXD+' under the tree. Take one out to add another.':'That did not save. Try once more.');
+    chosen=null;prev.classList.add('hide');send.textContent='Wrap it and send';
+    okb.textContent='Wrapped and under the tree. Made another one? Add it too.';okb.classList.remove('hide');busy=false;await tick();
+   }catch(e){er.textContent=e.message;send.textContent='Wrap it and send';send.disabled=!chosen;}
+   busy=false;};
   return [h('div',{class:'kick',text:'You are Secret Santa for'}),h('div',{style:'height:12px'}),
    h('div',{class:'draw'},h('small',{text:'Design a tee for'}),h('div',{class:'nm',id:'gn'}),h('a',{class:'br',id:'gb',target:'_blank',rel:'noopener'}),h('small',{style:'margin-top:10px;letter-spacing:.1em',text:'Tap the link to open their store'})),
    h('div',{style:'height:22px'}),h('div',{class:'timer',id:'tm'}),h('div',{class:'tlab',id:'tl',text:'left to design'}),
-   h('div',{class:'card'},h('h2',{text:'Make it. Then drop it here.'}),h('p',{text:'One t-shirt design their store could sell. Tap their link above to see what they sell. Use whatever you normally use. Shh: do not say who you got.'}),
+   h('div',{class:'card'},h('h2',{text:'Make it. Then drop it here.'}),h('p',{text:'A t-shirt design their store could sell. Tap their link above to see what they sell. Use whatever you normally use. Made more than one? Send them all. Shh: do not say who you got.'}),
+    h('div',{id:'sentwrap',class:'hide'},h('label',{id:'sentl'}),h('div',{class:'sent',id:'sent'})),
     file,drop,h('label',{text:'Shirt color behind it'}),sw,prev,send,er,okb)];});
  document.getElementById('gn').textContent=mine.giftee_name||'';(function(){const a=document.getElementById('gb'),v=site(mine.giftee_brand);a.textContent=v;if(isSite(v))a.href='https://'+v;})();
- if(fresh&&mine.design_path){const o=document.getElementById('okb');o.textContent='Your design is already under the tree. You can send a new one until time runs out.';o.classList.remove('hide');}
- paintTimer();
+ if(fresh&&ds(mine).length){const o=document.getElementById('okb');o.textContent='Your design is under the tree. Made another one? Add it too.';o.classList.remove('hide');}
+ paintSent();paintTimer();
 }
+function paintSent(){const w=document.getElementById('sentwrap');if(!w||!mine)return;const d=ds(mine),k=d.map(function(x){return x.path+x.shirt;}).join('|');if(w.dataset.k===k)return;w.dataset.k=k;w.classList.toggle('hide',!d.length);
+ document.getElementById('sentl').textContent='Under the tree ('+d.length+')';const s=document.getElementById('sent');
+ s.replaceChildren.apply(s,d.map(function(x){return h('div',{style:'background:'+(x.shirt||'#fff')},h('img',{src:pic(x.path),alt:'A design you sent'}),h('u',{title:'Take this one out',text:'×',onclick:function(){unsend(x.path);}}));}));
+ const dr=document.getElementById('drp');if(dr&&!chosen)dr.textContent=d.length>=MAXD?'That is the most you can send ('+MAXD+')':d.length?'Made another one? Tap to add it':'Tap to pick your design (PNG or JPG)';}
+async function unsend(path){if(busy||!confirm('Take this design out from under the tree?'))return;busy=true;const er=document.getElementById('der');
+ try{const r=await rpc('santa_unsend',{p_id:me.id,p_token:me.token,p_path:path});if(r.error&&er)er.textContent=r.error==='closed'?'Uploads are closed.':'That did not work. Try again.';}catch(e){if(er)er.textContent=e.message;}
+ busy=false;tick();}
 function paintTimer(){const t=document.getElementById('tm');if(!t||!st)return;const s=left(st.deadline);t.textContent=clock(s);t.className='timer'+(s<=0?' out':s<=120?' low':'');const l=document.getElementById('tl');if(l)l.textContent=s<=0?'Time is up. Send it now!':'left to design';}
 function shrink(f){return new Promise(function(res,rej){const im=new Image();im.onload=function(){const m=1800,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),hh=Math.round(im.height*k);
   const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(im,0,0,w,hh);const jpg=f.type==='image/jpeg';
   c.toBlob(function(b){b?res({blob:b,ext:jpg?'jpg':'png'}):rej(new Error('x'));},jpg?'image/jpeg':'image/png',.9);};im.onerror=rej;im.src=URL.createObjectURL(f);});}
 function viewGallery(){
- const cards=gal||[];const key='gal'+st.phase+cards.length+cards.filter(function(c){return c.path;}).length;
+ const cards=gal||[];const key='gal'+st.phase+cards.length+cards.reduce(function(n,c){return n+ds(c).length;},0);
  const b=function(){return head('The presents are open','Secret Santa ','gallery.').concat([grid(cards,null)]);};b.wide=true;setView(key,b);
 }
 function grid(cards,onpick){const g=h('div',{class:'grid'});cards.forEach(function(c,i){
+  const d=ds(c);let k=0,save=null;const art=artBox(d[0]&&d[0].path,d[0]?d[0].shirt:c.shirt);
   const cap=h('div',{class:'cap'},h('small',{text:'Made for'}),h('b',{text:c.for_name}),h('span',{text:c.for_brand}));
   if(c.from_name&&c.show!==false)cap.appendChild(h('div',{class:'from',text:'from '+c.from_name}));
-  g.appendChild(h('div',{class:'tile',onclick:function(){if(onpick)onpick(i);else if(c.path)window.open(pic(c.path),'_blank','noopener');}},artBox(c.path,c.shirt),cap));});return g;}
+  if(!onpick&&d.length){save=h('a',{class:'save',href:dl(d[0].path,c.for_name,c.from_name,0),text:'Save this design',onclick:function(e){e.stopPropagation();}});cap.appendChild(h('div',null,save));}
+  const tile=h('div',{class:'tile',onclick:function(){if(onpick)onpick(i);else if(d.length)window.open(pic(d[k].path),'_blank','noopener');}},art);
+  if(d.length>1){const m=h('div',{class:'more'});d.forEach(function(x,j){m.appendChild(h('span',{class:j?'':'on',style:'background:'+(x.shirt||'#fff'),title:'Design '+(j+1)+' of '+d.length,onclick:function(e){e.stopPropagation();k=j;art.style.background=x.shirt||'#fff';art.querySelector('img').src=pic(x.path);[].forEach.call(m.children,function(o,q){o.classList.toggle('on',q===j);});if(save)save.href=dl(x.path,c.for_name,c.from_name,j);}},h('img',{src:pic(x.path),alt:'',loading:'lazy'})));});tile.appendChild(m);}
+  tile.appendChild(cap);g.appendChild(tile);});return g;}
 
 /* ============================== host ============================== */
-let hs=null,focus=-1,shown={},order=[];
+let hs=null,focus=-1,shown={},order=[],fd=0,sendout=false;
 async function htick(){try{const r=await rpc('santa_host',{p_key:HOST});if(r.error){setView('bad',function(){return head('Host page','Wrong ','key.');});return;}hs=r;skew=new Date(r.now).getTime()-Date.now();hrender();}catch(e){}}
 async function act(fn,args,sure){if(sure&&!confirm(sure))return;try{const r=await rpc(fn,Object.assign({p_key:HOST},args||{}));if(r&&r.error)alert(r.error==='few'?'You need at least 2 people in the hat.':'That did not work ('+r.error+').');}catch(e){alert(e.message);}app.dataset.v='';htick();}
 function chips(list,fn){const c=h('div',{class:'chips'});list.forEach(function(p){c.appendChild(fn(p));});return c;}
@@ -212,22 +253,41 @@ function hrender(){
   paintHostTimer();return;}
  order=ring();
  if(focus>=0)return hfocus();
- const b=function(){const cards=order.map(function(p){return {for_name:p.for_name,for_brand:p.for_brand,path:p.path,shirt:p.shirt,from_name:p.name,show:!!shown[p.id]||ph==='unmasked'};});
-  return head('Host · step 4 of 4','The presents ','are open.').concat([h('div',{class:'bar'},h('button',{text:'Walk through them one by one',onclick:function(){focus=0;app.dataset.v='';hrender();}}),
-   ph==='revealed'?h('button',{class:'plain',text:'Show everyone who made what',onclick:function(){act('santa_phase',{p_phase:'unmasked'},'Show every Secret Santa name on everyone\'s screen?');}}):null),
-   grid(cards,function(i){focus=i;app.dataset.v='';hrender();}),foot()]);};b.wide=true;
- setView('h-gal'+ph+done+Object.keys(shown).length,b);
+ if(sendout)return hsend();
+ const tot=P.reduce(function(s,p){return s+ds(p).length;},0);
+ const b=function(){const cards=order.map(function(p){return {for_name:p.for_name,for_brand:p.for_brand,path:p.path,shirt:p.shirt,designs:p.designs,from_name:p.name,show:!!shown[p.id]||ph==='unmasked'};});
+  return head('Host · step 4 of 4','The presents ','are open.').concat([h('div',{class:'bar'},h('button',{text:'Walk through them one by one',onclick:function(){focus=0;fd=0;app.dataset.v='';hrender();}}),
+   ph==='revealed'?h('button',{class:'plain',text:'Show everyone who made what',onclick:function(){act('santa_phase',{p_phase:'unmasked'},'Show every Secret Santa name on everyone\'s screen?');}}):null,
+   h('button',{class:'plain',text:'After the call: who gets what',onclick:function(){sendout=true;app.dataset.v='';hrender();}})),
+   grid(cards,function(i){focus=i;fd=0;app.dataset.v='';hrender();}),foot()]);};b.wide=true;
+ setView('h-gal'+ph+done+'-'+tot+'-'+Object.keys(shown).length,b);
 }
 function paintHostTimer(){const t=document.getElementById('tm');if(!t||!hs)return;const s=left(hs.deadline);t.textContent=clock(s);t.className='timer'+(s<=0?' out':s<=120?' low':'');const l=document.getElementById('tl');if(l)l.textContent=s<=0?'Time is up':'left to design';}
-function hfocus(){const p=order[focus],open=!!shown[p.id];
- setView('h-f'+focus+open+(p.path||''),function(){const side=h('div',{class:'side'},h('div',{class:'n',text:'Present '+(focus+1)+' of '+order.length}),
+function hfocus(){const p=order[focus],open=!!shown[p.id],d=ds(p);if(fd>=d.length)fd=0;const cur=d[fd],more=fd<d.length-1;
+ setView('h-f'+focus+open+fd+d.map(function(x){return x.path;}).join(''),function(){const side=h('div',{class:'side'},h('div',{class:'n',text:'Present '+(focus+1)+' of '+order.length+(d.length>1?' · design '+(fd+1)+' of '+d.length:'')}),
    h('small',{text:'Made for'}),h('div',{class:'who',text:p.for_name||''}),h('div',{class:'br',text:p.for_brand||''}),h('small',{text:'Their Secret Santa was'}),
    open?h('div',{class:'rev'},h('div',{class:'who',text:p.name}),h('div',{class:'br',text:p.brand})):h('div',{class:'mask',text:'? ? ?',onclick:unmask}),
-   h('div',{class:'nav'},h('button',{class:'plain sm',text:'Back',onclick:function(){step(-1);}}),h('button',{class:'sm',text:open?'Next present':'Reveal the Santa',onclick:function(){open?step(1):unmask();}}),h('button',{class:'plain sm',text:'All presents',onclick:function(){focus=-1;app.dataset.v='';hrender();}}),h('span',{class:'hint',text:'Space = reveal, then next. Arrows = move. Esc = all.'})));
-  return [h('div',{class:'focus'},artBox(p.path,p.shirt),side)];});}
+   h('div',{class:'nav'},h('button',{class:'plain sm',text:'Back',onclick:function(){step(-1);}}),h('button',{class:'sm',text:more?'Next design ('+(fd+2)+' of '+d.length+')':open?'Next present':'Reveal the Santa',onclick:fwd}),h('button',{class:'plain sm',text:'All presents',onclick:function(){focus=-1;app.dataset.v='';hrender();}}),h('span',{class:'hint',text:'Space = next design, then reveal, then next present. Arrows = move. Esc = all.'})));
+  const art=artBox(cur&&cur.path,cur?cur.shirt:p.shirt);
+  if(d.length>1){const m=h('div',{class:'more'});d.forEach(function(x,j){m.appendChild(h('span',{class:j===fd?'on':'',style:'background:'+(x.shirt||'#fff'),title:'Design '+(j+1),onclick:function(){fd=j;hrender();}},h('img',{src:pic(x.path),alt:''})));});art.appendChild(m);}
+  return [h('div',{class:'focus'},art,side)];});}
+function fwd(){const p=order[focus];if(fd<ds(p).length-1){fd++;hrender();}else if(shown[p.id])step(1);else unmask();}
+function hsend(){const P=order.slice().sort(function(a,b){return String(a.for_name||'').localeCompare(String(b.for_name||''));}),tot=P.reduce(function(s,p){return s+ds(p).length;},0);
+ const b=function(){
+  const txt=P.map(function(p){const d=ds(p);return 'For '+p.for_name+' ('+p.for_brand+'), made by '+p.name+' ('+p.brand+'):\n'+(d.length?d.map(function(x){return pic(x.path);}).join('\n'):'(no design sent)');}).join('\n\n');
+  const ta=h('textarea',{class:'list hide',readonly:''});ta.value=txt;
+  const cp=h('button',{class:'plain',text:'Copy the whole list',onclick:function(){const ok=function(){cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy the whole list';},1800);},no=function(){ta.classList.remove('hide');ta.focus();ta.select();};try{navigator.clipboard.writeText(txt).then(ok,no);}catch(e){no();}}});
+  const g=h('div',{class:'sog'});P.forEach(function(p){const d=ds(p);
+   const card=h('div',{class:'card so'},h('small',{text:'Send to'}),h('h2',{text:p.for_name||''}),h('p',{text:p.for_brand||''}),h('div',{class:'by',text:'made by '+p.name+' ('+p.brand+')'}));
+   if(d.length){const l=h('div',{class:'sol'});d.forEach(function(x,j){l.appendChild(h('div',null,h('div',{class:'th',style:'background:'+(x.shirt||'#fff')},h('img',{src:pic(x.path),alt:'Design '+(j+1),loading:'lazy'})),h('a',{href:dl(x.path,p.for_name,p.name,j),text:'Download'}),h('a',{class:'op',href:pic(x.path),target:'_blank',rel:'noopener',text:'Open'})));});card.appendChild(l);}
+   else card.appendChild(h('p',{style:'margin-top:12px;font-weight:700',text:'No design came in from '+p.name+'.'}));
+   g.appendChild(card);});
+  return head('Host · after the call','Who gets ','what.').concat([h('div',{class:'note',text:tot+' designs for '+P.length+' people. They stay saved here until you hit Start over, so do not hit it until everyone has theirs. This screen shows who made what, so keep it off the shared screen until the names are out.'}),
+   h('div',{class:'bar'},h('button',{text:'Back to the presents',onclick:function(){sendout=false;app.dataset.v='';hrender();}}),cp),ta,g]);};b.wide=true;
+ setView('h-send'+hs.phase+P.length+'-'+tot,b);}
 function unmask(){shown[order[focus].id]=1;hrender();}
-function step(d){focus=Math.max(0,Math.min(order.length-1,focus+d));hrender();}
-document.addEventListener('keydown',function(e){if(!HOST||focus<0)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();shown[order[focus].id]?step(1):unmask();}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape'){focus=-1;app.dataset.v='';hrender();}});
+function step(d){focus=Math.max(0,Math.min(order.length-1,focus+d));fd=0;hrender();}
+document.addEventListener('keydown',function(e){if(!HOST||focus<0)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();fwd();}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape'){focus=-1;app.dataset.v='';hrender();}});
 
 if(HOST){htick();setInterval(htick,3000);setInterval(paintHostTimer,500);}
 else{tick();setInterval(tick,4000);setInterval(paintTimer,500);}
